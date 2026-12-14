@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright 2026 Canonical Ltd.
+
+name: ssh-client
+adopt-info: version
+title: OpenSSH client
+summary: Outbound SSH with optional host agent forwarding
+description: |
+  Connect from a workshop to SSH servers, including Git remotes. Use a
+  workshop-specific key or connect the optional ssh-agent plug to use keys
+  held by the host agent. Verified server host keys survive refreshes.
+license: GPL-3.0-or-later
+
+platforms:
+  ubuntu@24.04:amd64:
+
+parts:
+  version:
+    plugin: nil
+    override-pull: |
+      VERSION=$(cat "$CRAFT_PROJECT_DIR/VERSION")
+      craftctl set version="$VERSION"
+  services:
+    plugin: dump
+    source: services
+    source-type: local
+
+plugs:
+  ssh-agent:
+    interface: ssh-agent

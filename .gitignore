@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright 2026 Canonical Ltd.
+
+# SDKcraft build outputs.
+*.sdk
+*.sdk.sha3-384
+*.sdk.yaml
+/parts/
+/stage/
+/prime/
+
+# Local Workshop, Spread, and Python state.
+.workshop.lock
+/.opencode/
+.spread-reuse.yaml
+/tests/.craft-spread-*/
+__pycache__/
+.ruff_cache/
+*.py[cod]
+
+# Local Store credentials and environment files.
+credentials.txt
+.env
+.env.local
+
+# Generated smoke-test files.
+/tests/main/*/workshop.yaml
+/tests/main/launch/.workshop/
+/tests/main/launch/authorized_keys
+/tests/main/launch/server-dir
+/tests/main/launch/known_hosts
+/tests/main/wiring/probe-agent

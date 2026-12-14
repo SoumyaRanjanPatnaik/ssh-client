@@ -1,0 +1,4 @@
+name: test-ssh-client
+base: ${BASE}
+sdks:
+  - name: try-ssh-client

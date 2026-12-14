@@ -1,0 +1,12 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright 2026 Canonical Ltd.
+
+set -euo pipefail
+
+workshop_home=$(getent passwd workshop | cut -d: -f6)
+if [[ -f "$workshop_home/.ssh/known_hosts" ]]; then
+  install -m 600 "$workshop_home/.ssh/known_hosts" "$SDK_STATE_DIR/known_hosts"
+else
+  rm -f "$SDK_STATE_DIR/known_hosts"
+fi

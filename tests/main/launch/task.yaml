@@ -1,0 +1,62 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright 2026 Canonical Ltd.
+
+summary: Use a workshop-local SSH key with no agent and retain host trust on refresh
+
+prepare: |
+  envsubst '${BASE}' <workshop.yaml.in >workshop.yaml
+  workshop launch
+
+  # Only the public key is shared with the disposable server on the test host.
+  workshop exec -- bash -lc 'ssh-keygen -q -t ed25519 -N "" -f ~/.ssh/id_workshop && cat ~/.ssh/id_workshop.pub' >authorized_keys
+  server_dir=$(mktemp -d)
+  printf '%s\n' "$server_dir" >server-dir
+  install -m 600 authorized_keys "$server_dir/authorized_keys"
+  ssh-keygen -q -t ed25519 -N '' -f "$server_dir/host_key"
+  cat >"$server_dir/sshd_config" <<EOF
+  Port 2222
+  HostKey $server_dir/host_key
+  PidFile $server_dir/sshd.pid
+  AuthorizedKeysFile $server_dir/authorized_keys
+  PasswordAuthentication no
+  KbdInteractiveAuthentication no
+  UsePAM no
+  StrictModes no
+  EOF
+  sudo /usr/sbin/sshd -f "$server_dir/sshd_config"
+
+restore: |
+  workshop remove || true
+  if [ -f server-dir ]; then
+    server_dir=$(cat server-dir)
+    if [ -f "$server_dir/sshd.pid" ]; then
+      sudo kill "$(cat "$server_dir/sshd.pid")" || true
+    fi
+    rm -rf -- "$server_dir"
+  fi
+  rm -rf authorized_keys server-dir known_hosts .workshop
+
+execute: |
+  workshop info | MATCH 'status:\s+ready'
+  workshop exec -- bash -lc 'ssh -V 2>&1' | MATCH 'OpenSSH_'
+  server_dir=$(cat server-dir)
+  gateway=$(workshop exec -- bash -lc "ip route show default | awk '/^default/ {print \$3; exit}'")
+  test -n "$gateway"
+  printf '[%s]:2222 %s\n' "$gateway" "$(cat "$server_dir/host_key.pub")" >known_hosts
+  workshop exec -- install -m 600 /project/known_hosts /home/workshop/.ssh/known_hosts
+  workshop exec -- bash -lc 'test -z "${SSH_AUTH_SOCK:-}"'
+  workshop exec -- ssh -o BatchMode=yes -o StrictHostKeyChecking=yes \
+    -o IdentitiesOnly=yes -i /home/workshop/.ssh/id_workshop -p 2222 "ubuntu@$gateway" true
+
+  mkdir -p .workshop/refresh-marker
+  printf 'name: refresh-marker\n' >.workshop/refresh-marker/sdk.yaml
+  sed -i '/- name: try-ssh-client/a\  - name: project-refresh-marker' workshop.yaml
+  workshop refresh
+  workshop info | MATCH 'status:\s+ready'
+  workshop exec -- cmp /project/known_hosts /home/workshop/.ssh/known_hosts
+  workshop exec -- bash -lc 'test ! -e ~/.ssh/id_workshop'
+
+debug: |
+  workshop connections --all || true
+  workshop changes || true
+  workshop tasks || true

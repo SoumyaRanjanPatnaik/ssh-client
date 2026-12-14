@@ -1,0 +1,8 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright 2026 Canonical Ltd.
+
+set -euo pipefail
+
+apt-get update
+eatmydata apt-get install openssh-client
